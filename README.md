@@ -1,6 +1,13 @@
-# ShareSave v2
+# ShareSave v3
 
 A media-saving web app for files you own, have permission to download, or that are in the public domain. Original downloads preserve the bytes and do not add or remove watermarks; conversion creates a separate file and may change quality.
+
+## Download workspace
+
+- Add up to 20 links at a time (one per line) and process each in order. Review and save each result before moving to the next.
+- Live transfer size, speed, percentage and approximate time remaining when the host supplies a content length. Cancel and retry as needed; partial downloads are not retained.
+- Preview resolution, duration and file size when available.
+- Session-only activity history records download requests, not confirmed disk writes, with a clear button. No links or files are persisted.
 
 ## Supported links
 
