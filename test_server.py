@@ -20,6 +20,7 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(c[0], "ffmpeg")
         self.assertIn("file,pipe", c)
         self.assertIn("libmp3lame", c)
+        self.assertIn("-vf",command("video/mp4","mp4","input","output.mp4",360))
     def test_disallowed_formats(self):
         for mime,fmt in [("text/html","mp3"),("image/png","mp3"),("audio/wav","../../bad")]:
             with self.assertRaises(ValueError):
@@ -64,10 +65,27 @@ class IntegrationTests(unittest.TestCase):
         self.assertGreater(len(data),100)
     def test_permission_required(self):
         self.assertEqual(self.send(self.wav,"audio/wav","mp3",False)[0],403)
+    def test_pwa_assets(self):
+        for path,mime in [("/manifest.webmanifest","application/manifest+json"),("/sw.js","text/javascript; charset=utf-8"),("/icon-192.png","image/png"),("/icon-512.png","image/png")]:
+            with urllib.request.urlopen(self.url+path,timeout=5) as r:
+                self.assertEqual(r.status,200)
+                self.assertEqual(r.headers["Content-Type"],mime)
+                self.assertGreater(len(r.read()),0)
     def test_nonmedia_rejected(self):
         self.assertEqual(self.send(b"not media","text/html","mp3")[0],415)
     def test_corrupt_media(self):
         self.assertEqual(self.send(b"not a wave file","audio/wav","mp3")[0],422)
+    def test_video_resolution(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/"sample.mp4"
+            subprocess.run(["ffmpeg","-v","error","-f","lavfi","-i","color=c=blue:s=720x480:d=0.2","-c:v","libx264","-pix_fmt","yuv420p",str(path)],check=True)
+            status,mime,data=self.send(path.read_bytes(),"video/mp4","mp4?height=360")
+            self.assertEqual(status,200)
+            self.assertEqual(mime,"video/mp4")
+            out=Path(td)/"output.mp4";out.write_bytes(data)
+            size=subprocess.check_output(["ffprobe","-v","error","-select_streams","v:0","-show_entries","stream=width,height","-of","csv=p=0",str(out)]).decode().strip()
+            self.assertEqual(size,"540,360")
     def test_video_to_mp4(self):
         import tempfile
         with tempfile.TemporaryDirectory() as td:

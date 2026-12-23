@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101c18">
 <meta name="referrer" content="no-referrer">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>ShareSave — Media downloader</title>
 <style>
 :root{color-scheme:dark;--bg:#101c18;--surface:#182822;--panel:#20342c;--line:#35483f;--ink:#eef4e9;--muted:#a7b8aa;--accent:#c8fa86;--error:#ffafa3;--radius:24px}
@@ -12,17 +17,20 @@
 @media(prefers-reduced-motion:reduce){.progress div{animation:none}}
 .convert{border-top:1px solid var(--line);margin-top:17px;padding-top:15px}.convert-row{display:flex;gap:8px;flex-wrap:wrap}.convert-row select,.server-config input{color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0;font:inherit}.server-config{border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}.server-config summary{cursor:pointer;font-weight:650}.server-config label{margin-top:12px}.server-config input{width:100%;display:block}.server-config button{margin-top:12px}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(235px,.62fr);gap:16px;align-items:start}.queue-panel{display:grid;gap:16px;min-width:0}.queue-card{padding:18px}.panel-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:8px}.panel-heading h2{font-size:17px;margin:0;letter-spacing:-.3px}.count{font-size:12px;color:var(--accent);border:1px solid var(--line);border-radius:99px;padding:2px 8px}.queue-card textarea{width:100%;resize:vertical;min-height:80px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:13px}.full{width:100%;margin-top:8px}.queue-card .primary{font-size:13px;padding:10px}.entry-list{display:grid;gap:7px;margin-top:12px;max-height:300px;overflow:auto}.entry{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);padding:9px;border-radius:9px;min-width:0}.entry-label{min-width:0;overflow:hidden}.entry-label strong,.entry-label small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.entry-label strong{font-size:12px}.entry-label small{font-size:11px;color:var(--muted)}.entry button,.quiet{background:none;border:0;color:var(--muted);font-size:12px;padding:5px;cursor:pointer}.entry button:hover,.quiet:hover{color:var(--ink)}.progress.determinate div{animation:none;transform:none;transition:width .15s}.queue-card .notice{font-size:12px}#cancelTransfer{margin-top:12px;font-size:13px}#transferStats{font-variant-numeric:tabular-nums}main{max-width:1050px}@media(max-width:730px){.workspace{grid-template-columns:1fr}.queue-panel{grid-template-columns:1fr 1fr}}@media(max-width:500px){.queue-panel{grid-template-columns:1fr}}
+.header-actions{display:flex;align-items:center;gap:12px}.install-btn{padding:8px 12px;font-size:13px}.install-guide{margin-bottom:20px;border:1px solid var(--line);border-radius:14px;padding:12px 16px;color:var(--muted);font-size:13px}.install-guide summary{cursor:pointer;color:var(--ink);font-weight:650}.install-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:14px}.install-grid strong{color:var(--ink)}.install-grid p{margin:5px 0;color:var(--muted)}.source-info{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;margin-top:9px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#qualityWrap select{max-width:100%}@media(max-width:560px){.install-grid{grid-template-columns:1fr}.header-actions .privacy{display:none}.install-btn{font-size:12px}.brand{font-size:20px}}
 </style>
 </head>
 <body>
-<header><div class="brand"><span class="mark" aria-hidden="true">↓</span>ShareSave</div><div class="privacy">Original files by default</div></header>
+<header><div class="brand"><span class="mark" aria-hidden="true">↓</span>ShareSave</div><div class="header-actions"><span id="networkState" class="privacy">Online</span><button id="installApp" class="secondary install-btn" type="button">Install app</button></div></header>
 <main>
 <h1>From a link.<br><span>To your device.</span></h1>
-<p class="intro">Save authorized photos, videos and audio. Keep the original file or convert it to a different format. No added watermarks.</p>
+<p class="intro">Save authorized photos, videos and audio. Keep the original file or convert a copy. No added watermarks.</p>
+<details id="installGuide" class="install-guide"><summary>Install ShareSave on your device</summary><div class="install-grid"><div><strong>iPhone / iPad</strong><p>Open in Safari, tap Share, then Add to Home Screen.</p></div><div><strong>Android</strong><p>Open in Chrome, use Install app or the browser menu.</p></div><div><strong>Mac / Chromebook / Windows</strong><p>Use the browser's install option where available, or keep using the website.</p></div></div><p class="notice">The app shell can open offline. Downloading new links and server conversion require a connection.</p></details>
 <div class="workspace"><section class="card" aria-label="Download media">
 <form id="form">
 <label for="url">Media or share link</label>
 <div class="urlbox"><input id="url" type="text" inputmode="url" placeholder="https://..." autocomplete="off" autocapitalize="none" spellcheck="false" required><button type="button" class="secondary" id="paste">Paste</button></div>
+<div class="source-info" id="sourceInfo" hidden><span id="sourceBadge" class="count"></span><span id="typeHint"></span></div>
 <label class="check"><input id="permission" type="checkbox" required> I own this media or have permission to download it.</label>
 <button class="primary" id="submit" type="submit">Get media <span aria-hidden="true">↓</span></button>
 <p class="notice" id="hint">Direct files, public-domain Commons pages and permitted Dropbox links are supported.</p>
@@ -33,7 +41,7 @@
 <div class="progress" id="progress" hidden role="progressbar" aria-label="File transfer progress"><div id="progressBar"></div></div><div id="transferStats" class="notice" hidden role="status"></div><button id="cancelTransfer" type="button" class="secondary" hidden>Cancel transfer</button>
 <div id="preview" class="preview"></div>
 <div class="actions" id="actions"></div>
-<div id="conversion" hidden class="convert"><label for="format">Convert a copy</label><div class="convert-row"><select id="format"></select><button type="button" id="convert" class="secondary">Convert &amp; download</button></div><p id="convertStatus" class="notice" role="status"></p></div>
+<div id="conversion" hidden class="convert"><label for="format">Convert a copy</label><div class="convert-row"><select id="format"></select><div id="qualityWrap" hidden><label for="quality" class="sr-only">Video resolution</label><select id="quality"><option value="">Original dimensions</option></select></div><button type="button" id="convert" class="secondary">Convert &amp; download</button></div><p id="convertStatus" class="notice" role="status"></p></div>
 </div>
 <button type="button" class="demo" id="demo">Try a sample image</button><button type="button" class="local" id="local">Choose a local file</button><input id="file" type="file" accept="image/*,video/*,audio/*" hidden>
 </section>
@@ -51,6 +59,19 @@
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
+let installPrompt=null;
+window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();installPrompt=event;$("installApp").hidden=false});
+window.addEventListener("appinstalled",()=>{installPrompt=null;$("installApp").hidden=true});
+$("installApp").addEventListener("click",async()=>{
+ if(!installPrompt){$("installGuide").open=true;$("installGuide").scrollIntoView({block:"nearest"});return}
+ const prompt=installPrompt;installPrompt=null;try{await prompt.prompt();await prompt.userChoice}catch{$("installGuide").open=true}
+});
+if(window.matchMedia?.("(display-mode: standalone)").matches||navigator.standalone)$("installApp").hidden=true;
+function networkState(){$("networkState").textContent=navigator.onLine?"Online":"Offline"}
+window.addEventListener("online",networkState);window.addEventListener("offline",networkState);networkState();
+if("serviceWorker" in navigator && (location.protocol==="https:"||["localhost","127.0.0.1"].includes(location.hostname))){
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+}
 const sources=[
 ["Instagram",["instagram.com","instagr.am"]],["TikTok",["tiktok.com"]],["YouTube",["youtube.com","youtu.be"]],["X / Twitter",["x.com","twitter.com","t.co"]],["Reddit",["reddit.com","redd.it"]],["Google Drive",["drive.google.com","docs.google.com"]],["Dropbox",["dropbox.com"]],["Vimeo",["vimeo.com"]],["Facebook",["facebook.com","fb.watch","fb.com"]],["SoundCloud",["soundcloud.com"]],["OneDrive",["onedrive.live.com","1drv.ms"]],["Spotify",["spotify.com"]],["Wikimedia Commons",["commons.wikimedia.org"]]
 ];
@@ -65,6 +86,10 @@ function parseLink(raw){
  const ext=url.pathname.split(".").pop().toLowerCase();
  const type=extensions[ext]||"";
  return {url,source:source?source[0]:"Direct / other",type,share:!!source&&!type};
+}
+function updateSource(){
+ const raw=$("url").value.trim();$("sourceInfo").hidden=true;if(!raw)return;
+ try{const info=parseLink(raw);$("sourceInfo").hidden=false;$("sourceBadge").textContent=info.source==="Direct / other"?"Direct link":info.source;$("typeHint").textContent=info.type?info.type.split("/")[0]+" · original file":info.share?"Share page · availability checked on request":"Media type checked on request"}catch{}
 }
 function safeName(name,type){
  const clean=(name||"media").replace(/[\x00-\x1f\x7f/\\:*?"<>|]/g,"_").trim().slice(0,120)||"media";
@@ -120,7 +145,7 @@ $("addQueue").addEventListener("click",()=>{const r=enqueue($("batch").value);$(
 $("nextQueue").addEventListener("click",()=>{
  if(!$("permission").checked){$("queueStatus").textContent="Confirm permission for the queued media before processing.";return}
  const j=queue.find(x=>x.status==="Pending");if(!j||active)return;
- $("url").value=j.url;processMedia(j);$("queueStatus").textContent="Review the result and save it before processing the next item."
+ $("url").value=j.url;updateSource();processMedia(j);$("queueStatus").textContent="Review the result and save it before processing the next item."
 });
 $("clearHistory").addEventListener("click",()=>{activityLog=[];renderHistory()});
 $("cancelTransfer").addEventListener("click",()=>{if(!active)return;reset();show("CANCELLED","Transfer stopped","No partial file was retained. You can retry the link or process the next queue entry.")});
@@ -162,11 +187,11 @@ $("convert").addEventListener("click",async()=>{
  const run=serial;let base;
  try{base=serverURL()}catch(e){$("config").open=true;$("convertStatus").textContent=e.message;return}
  if(currentMedia.blob.size>64*1024*1024){$("convertStatus").textContent="Conversion supports files up to 64 MB.";return}
- const data=currentMedia,fmt=$("format").value;
+ const data=currentMedia,fmt=$("format").value;const quality=fmt==="mp4"?$("quality").value:"";
  conversionRequest=new AbortController();const controller=conversionRequest;const timer=setTimeout(()=>controller.abort(),85000);
  $("convert").disabled=true;$("convertStatus").textContent="Converting your file on the connected server...";
  try{
-   const r=await fetch(base+"/api/convert/"+fmt,{method:"POST",headers:{"Content-Type":data.type,"X-ShareSave-Token":$("token").value,"X-Confirm-Permission":"yes"},body:data.blob,credentials:"omit",signal:controller.signal});
+   const r=await fetch(base+"/api/convert/"+fmt+(quality?"?height="+encodeURIComponent(quality):""),{method:"POST",headers:{"Content-Type":data.type,"X-ShareSave-Token":$("token").value,"X-Confirm-Permission":"yes"},body:data.blob,credentials:"omit",signal:controller.signal});
    if(!r.ok){let d;try{d=await r.json()}catch{}throw Error(d?.error||"Conversion failed ("+r.status+").")}
    const blob=await r.blob();if(run!==serial)return;
    const url=URL.createObjectURL(blob),a=document.createElement("a");
@@ -175,6 +200,15 @@ $("convert").addEventListener("click",async()=>{
  }catch(e){if(run===serial)$("convertStatus").textContent=e.message||"Could not convert."}
  finally{clearTimeout(timer);if(run===serial){conversionRequest=null;$("convert").disabled=false}}
 });
+function resolutionChoices(w,h){return [360,480,720,1080].filter(v=>v<Math.min(w||0,h||0))}
+function updateQuality(){
+ $("qualityWrap").hidden=$("format").value!=="mp4";
+ const previous=$("quality").value;
+ const options=[["","Original dimensions"],...resolutionChoices(currentMedia?.width,currentMedia?.height).map(v=>[String(v),v+"p max short edge"])];
+ $("quality").replaceChildren(...options.map(([value,label])=>{const o=document.createElement("option");o.value=value;o.textContent=label;return o}));
+ if(options.some(([value])=>value===previous))$("quality").value=previous;
+}
+$("format").addEventListener("change",updateQuality);
 function reset(){
  if(currentQueue&&["Fetching","Ready"].includes(currentQueue.status))currentQueue.status="Pending";currentQueue=null;
  if(active)active.abort();active=null;if(conversionRequest)conversionRequest.abort();conversionRequest=null;currentMedia=null;serial++;$("conversion").hidden=true;$("convertStatus").textContent="";$("convert").disabled=false;
@@ -196,15 +230,25 @@ function showFile(blob,name,type,source){
  objectURL=URL.createObjectURL(blob);name=safeName(name,type);
  currentMedia={blob,name,type};const formats=convertible[type]||[];
  $("format").replaceChildren(...formats.map(fmt=>{const option=document.createElement("option");option.value=fmt;option.textContent=fmt.toUpperCase();return option}));
- $("conversion").hidden=!formats.length;
+ $("conversion").hidden=!formats.length;updateQuality();
  show("READY TO SAVE",name,source+" · "+type+" · "+bytes(blob.size));
  const previewRun=serial;let kind=type.split("/")[0];
  const el=document.createElement(kind==="image"?"img":kind);
  el.src=objectURL;
  if(kind==="image"){el.alt="Media preview";el.addEventListener("load",()=>{if(previewRun!==serial)return;$("detail").textContent=source+" · "+type+" · "+bytes(blob.size)+" · "+el.naturalWidth+" × "+el.naturalHeight})}
- else{el.controls=true;el.preload="metadata";el.playsInline=true;el.addEventListener("loadedmetadata",()=>{if(previewRun!==serial)return;if(Number.isFinite(el.duration))$("detail").textContent=source+" · "+type+" · "+bytes(blob.size)+" · "+Math.floor(el.duration/60)+":"+String(Math.floor(el.duration%60)).padStart(2,"0")+(el.videoWidth?" · "+el.videoWidth+" × "+el.videoHeight:"")})}
+ else{el.controls=true;el.preload="metadata";el.playsInline=true;el.addEventListener("loadedmetadata",()=>{if(previewRun!==serial)return;if(currentMedia&&el.videoWidth){currentMedia.width=el.videoWidth;currentMedia.height=el.videoHeight;updateQuality()}if(Number.isFinite(el.duration))$("detail").textContent=source+" · "+type+" · "+bytes(blob.size)+" · "+Math.floor(el.duration/60)+":"+String(Math.floor(el.duration%60)).padStart(2,"0")+(el.videoWidth?" · "+el.videoWidth+" × "+el.videoHeight:"")})}
  setQueueStatus("Ready");
  $("preview").append(el);link("Download original ↓",objectURL,true,name);
+ if(navigator.share&&navigator.canShare&&typeof File!=="undefined"){
+  try{
+   const file=new File([blob],name,{type});
+   if(navigator.canShare({files:[file]})){
+    const b=document.createElement("button");b.type="button";b.className="secondary";b.textContent="Share / save to files";
+    b.addEventListener("click",async()=>{if(!$("permission").checked){$("detail").textContent="Confirm ownership or permission above before sharing.";return}try{await navigator.share({files:[file]});logActivity(name,"Share action completed")}catch(e){if(e.name!=="AbortError")$("detail").textContent="Device sharing unavailable. Use Download original."}});
+    $("actions").append(b);
+   }
+  }catch{}
+ }
 }
 function official(info,message){
  show("PLATFORM LINK",info.source,message||"This is a share page, not a downloadable media file. Open the original page and use its permitted download or export option.");
@@ -267,8 +311,8 @@ async function processMedia(job=null){
  finally{clearTimeout(timeout);if(run===serial){$("progress").hidden=true;$("transferStats").hidden=true;$("cancelTransfer").hidden=true;$("submit").disabled=false;active=null;renderQueue()}}
 }
 $("form").addEventListener("submit",e=>{e.preventDefault();processMedia()});
-$("paste").addEventListener("click",async()=>{try{const value=await navigator.clipboard.readText();if(value.trim().split(/\r?\n/).filter(Boolean).length>1){$("batch").value=value.trim();$("batch").focus()}else{reset();$("result").hidden=true;$("url").value=value.trim();$("url").focus()}}catch{$("url").focus();$("hint").textContent="Clipboard access is unavailable. Paste into the field manually."}});
-$("url").addEventListener("input",()=>{reset();$("result").hidden=true;$("hint").textContent="Direct files, public-domain Commons pages and permitted Dropbox links are supported."});
+$("paste").addEventListener("click",async()=>{try{const value=await navigator.clipboard.readText();if(value.trim().split(/\r?\n/).filter(Boolean).length>1){$("batch").value=value.trim();$("batch").focus()}else{reset();$("result").hidden=true;$("url").value=value.trim();updateSource();$("url").focus()}}catch{$("url").focus();$("hint").textContent="Clipboard access is unavailable. Paste into the field manually."}});
+$("url").addEventListener("input",()=>{reset();updateSource();$("result").hidden=true;$("hint").textContent="Direct files, public-domain Commons pages and permitted Dropbox links are supported."});
 $("demo").addEventListener("click",()=>{
  const run=reset();const c=document.createElement("canvas");c.width=1000;c.height=600;const ctx=c.getContext("2d");const g=ctx.createLinearGradient(0,0,1000,600);g.addColorStop(0,"#143c2c");g.addColorStop(1,"#9edc89");ctx.fillStyle=g;ctx.fillRect(0,0,1000,600);ctx.fillStyle="#f9f0b8";ctx.beginPath();ctx.arc(745,160,80,0,Math.PI*2);ctx.fill();ctx.fillStyle="#244e38";ctx.beginPath();ctx.moveTo(0,490);ctx.lineTo(240,240);ctx.lineTo(460,465);ctx.lineTo(650,300);ctx.lineTo(1000,570);ctx.lineTo(1000,600);ctx.lineTo(0,600);ctx.fill();c.toBlob(blob=>{if(blob&&run===serial)showFile(blob,"sample-landscape.png","image/png","Generated sample")},"image/png");
 });

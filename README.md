@@ -1,6 +1,12 @@
-# ShareSave v3
+# ShareSave v4
 
 A media-saving web app for files you own, have permission to download, or that are in the public domain. Original downloads preserve the bytes and do not add or remove watermarks; conversion creates a separate file and may change quality.
+
+## Install on your devices
+
+Open [ShareSave](https://ac-crypto25.github.io/share-save/) over HTTPS. On Android, Chromebook, or desktop Chrome, use the install prompt or browser menu when available. On iPhone/iPad, use Safari's Share → Add to Home Screen. Mac users can use a compatible browser or the website. The manifest, app icons and service worker enable an installable app shell; native app installation depends on the browser. The service worker caches only app-shell assets, never downloaded media or API requests. New downloads and server conversion require a network connection.
+
+The app detects link platform/type and shows available conversion formats after preview. For MP4 conversion, choose original dimensions or an available smaller short-edge resolution. When supported, the device's share sheet can save an authorized file directly. This is a web app, not a native Android package; it does not capture platform account cookies or perform protected/social stream extraction.
 
 ## Download workspace
 

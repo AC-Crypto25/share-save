@@ -8,7 +8,7 @@ import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 ROOT = Path(__file__).resolve().parent
 LIMIT = 64 * 1024 * 1024
@@ -33,13 +33,16 @@ OUTPUTS = {
 }
 ALLOWED = {"video": {"mp4", "mp3", "wav"}, "audio": {"mp3", "wav"}, "image": {"png", "jpg"}}
 
-def command(mime, fmt, src, dest):
+def command(mime, fmt, src, dest, height=None):
     if mime not in INPUTS or fmt not in OUTPUTS or fmt not in ALLOWED[INPUTS[mime][1]]:
         raise ValueError("Unsupported conversion for this media type.")
+    if height is not None and (fmt != "mp4" or height not in (360, 480, 720, 1080)):
+        raise ValueError("Unsupported video resolution.")
+    scale = [] if height is None else ["-vf", f"scale=w='if(gt(iw,ih),-2,min(iw,{height}))':h='if(gt(iw,ih),min(ih,{height}),-2)'"]
     return ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
             "-protocol_whitelist", "file,pipe", "-threads", "2", "-f", INPUTS[mime][0],
             "-i", str(src), "-map_metadata", "0", "-threads", "2",
-            *OUTPUTS[fmt][1], "-fs", str(OUTPUT_LIMIT), str(dest)]
+            *OUTPUTS[fmt][1], *scale, "-fs", str(OUTPUT_LIMIT), str(dest)]
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "ShareSave/2"
@@ -74,6 +77,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.payload(200, {"status":"ok","tokenRequired":bool(TOKEN),"maxBytes":LIMIT})
         if path in ("/", "/index.html"):
             return self.payload(200, (ROOT / "index.html").read_bytes(), "text/html; charset=utf-8")
+        static = {"/manifest.webmanifest":"application/manifest+json", "/sw.js":"text/javascript; charset=utf-8", "/icon-192.png":"image/png", "/icon-512.png":"image/png"}
+        if path in static:
+            return self.payload(200, (ROOT / path[1:]).read_bytes(), static[path])
         return self.payload(404, {"error":"Not found."})
     def do_POST(self):
         origin = self.headers.get("Origin")
@@ -89,6 +95,13 @@ class Handler(BaseHTTPRequestHandler):
         if not match:
             return self.payload(404, {"error":"Unknown conversion."})
         fmt = match[1]
+        params = parse_qs(urlsplit(self.path).query)
+        try:
+            height = int(params["height"][0]) if "height" in params else None
+            if height is not None and (fmt != "mp4" or height not in (360,480,720,1080)):
+                raise ValueError
+        except (ValueError, IndexError):
+            return self.payload(400, {"error":"Invalid video resolution."})
         mime = self.headers.get("Content-Type", "").split(";")[0].lower().strip()
         try:
             n = int(self.headers.get("Content-Length", "0"))
@@ -112,7 +125,7 @@ class Handler(BaseHTTPRequestHandler):
                             raise ValueError("Incomplete upload.")
                         f.write(chunk)
                         remaining -= len(chunk)
-                subprocess.run(command(mime,fmt,src,dest), capture_output=True, check=True, timeout=60)
+                subprocess.run(command(mime,fmt,src,dest,height), capture_output=True, check=True, timeout=60)
                 if not dest.exists() or not 0 < dest.stat().st_size < OUTPUT_LIMIT:
                     raise ValueError("Output exceeds limit or is empty.")
                 self.payload(200, dest.read_bytes(), OUTPUTS[fmt][0])
