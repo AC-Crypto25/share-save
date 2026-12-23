@@ -1,17 +1,55 @@
-# ShareSave
+# ShareSave v2
 
-Static, dependency-free media downloader designed for GitHub Pages and mobile browsers.
+A media-saving web app for files you own, have permission to download, or that are in the public domain. Original downloads preserve the bytes and do not add or remove watermarks; conversion creates a separate file and may change quality.
 
-- Paste an HTTPS direct media URL to fetch the original file if the host permits CORS.
-- Preview and download original image, audio or video files. No watermarks are added and there is no recompression.
-- Recognizes common social and cloud share-page links and directs you to their official download options. It does not scrape posts, bypass platform restrictions, remove existing watermarks or unlock private files.
-- Includes an original generated sample and local-file selection.
-- No backend, analytics, accounts, or server-side link storage. Network requests go directly to the submitted origin. Remote downloads have a 150 MB in-browser limit.
+## Supported links
 
-## Deployment
-1. Create a GitHub repository named `share-save`.
-2. Upload `index.html` to the root of the main branch (README optional).
-3. In Settings → Pages, under Build and deployment, select Deploy from a branch, then main and /(root). Save.
-4. Once Pages reports that deployment is complete, open the published link.
+| Source | Support |
+| --- | --- |
+| Direct HTTPS media links | Original download and preview if the source allows browser fetching |
+| Wikimedia Commons File: pages | Resolves explicitly public-domain or CC0 media with the official MediaWiki API; includes original source/license link |
+| Dropbox shared file | Opens the official Dropbox download link, which remains subject to the owner's controls |
+| YouTube, Spotify, Instagram, TikTok, X, Reddit, Facebook, Vimeo, SoundCloud, Google Drive, OneDrive | Recognizes share links and opens their official page; no stream ripping, DRM bypass, or scraping |
+| Local file | Original file preview; convert an authorized copy with the optional backend |
 
-To test locally, run `python3 -m http.server 8000` from this directory and open http://localhost:8000.
+More about the official integrations: [MediaWiki Imageinfo API](https://www.mediawiki.org/wiki/API:Imageinfo) and [Dropbox download links](https://help.dropbox.com/share/force-download).
+
+## Frontend
+
+GitHub Pages serves index.html. Original downloads do not require a ShareSave backend. This is a static frontend; Pages cannot run the Python/FFmpeg server.
+
+## Optional converter backend
+
+The converter accepts actual media bytes, not arbitrary remote URLs. It uses FFmpeg to create MP4, MP3, WAV, PNG or JPEG copies as applicable. Original files remain untouched. No conversion removes watermarks. Files are processed in temporary directories and cleaned up after each request. Only connect to a server you trust.
+
+### Run locally
+
+Install Python 3.12+ and FFmpeg. In the repo:
+
+```sh
+python server.py
+```
+
+Open http://127.0.0.1:8000 and use the built-in converter. Local mode does not require a token.
+
+### Deploy separately from GitHub Pages
+
+The Dockerfile builds a non-root Python + FFmpeg service. A Docker-capable host needs to supply HTTPS, an access token via a secret environment variable, and resource limits. No hosting service is provisioned by this repo.
+
+Set these environment variables in the hosting service:
+- HOST=0.0.0.0
+- PORT=8000 (or the host's assigned port)
+- SHARESAVE_TOKEN: a strong random private token; never commit it.
+- SHARESAVE_ORIGIN=https://ac-crypto25.github.io (allowed frontend origin; adjust for a custom domain).
+
+On the Pages website, expand **Converter connection**, enter the HTTPS origin of your deployed server and the private token, and click **Check connection**. Tokens are kept only in the current browser page, not in storage or URLs.
+
+Deploy behind HTTPS and access controls, with a memory/CPU limit and request-rate limits. This is a personal-use starter service, not a hardened public multi-tenant platform. It limits uploads to 64 MB, outputs to 128 MB, concurrency to two conversions, and FFmpeg runtime to 60 seconds. In-browser original downloads are limited to 150 MB. The service never fetches user-provided URLs.
+
+## Tests
+
+```sh
+python -m unittest -v test_server
+```
+
+The suite generates original local audio/video fixtures and tests successful conversion, permission confirmation, corrupted input, and unsupported formats.
